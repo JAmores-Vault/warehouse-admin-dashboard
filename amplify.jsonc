@@ -1,0 +1,10 @@
+{
+  "name": "warehouse-admin-dashboard",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // React Router handles page addresses in the browser, so deep links need index.html.
+  "spa_fallback": "/index.html"
+}
