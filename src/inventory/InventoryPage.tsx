@@ -1,5 +1,7 @@
 import { Tag, type TableColumnsType } from 'antd'
+import { useState } from 'react'
 import { DataTable } from '../components/DataTable'
+import { FilterSelect } from '../components/FilterSelect'
 import { PageTitle } from '../components/PageTitle'
 import { PRODUCTS } from '../data/products'
 import { useShipments } from '../shipments/useShipments'
@@ -14,12 +16,7 @@ const COLUMNS: TableColumnsType<StockLevel> = [
     rowScope: 'row',
     sorter: (a, b) => a.product.name.localeCompare(b.product.name),
   },
-  {
-    title: 'Category',
-    dataIndex: ['product', 'category'],
-    filters: CATEGORIES.map((category) => ({ text: category, value: category })),
-    onFilter: (value, { product }) => product.category === value,
-  },
+  { title: 'Category', dataIndex: ['product', 'category'] },
   { title: 'On hand', dataIndex: 'onHand', align: 'right', sorter: (a, b) => a.onHand - b.onHand },
   { title: 'Incoming', dataIndex: 'incoming', align: 'right', sorter: (a, b) => a.incoming - b.incoming },
   { title: 'Reorder level', dataIndex: ['product', 'reorderLevel'], align: 'right' },
@@ -33,13 +30,22 @@ const COLUMNS: TableColumnsType<StockLevel> = [
 
 export function InventoryPage() {
   const { shipments } = useShipments()
+  const [category, setCategory] = useState<string | null>(null)
+  const products = PRODUCTS.filter((product) => category === null || product.category === category)
   return (
     <>
       <PageTitle>Inventory</PageTitle>
+      <FilterSelect
+        label="Filter by category"
+        allLabel="All categories"
+        options={CATEGORIES}
+        value={category}
+        onChange={setCategory}
+      />
       <DataTable
         label="Inventory"
         columns={COLUMNS}
-        rows={calculateStockLevels(PRODUCTS, shipments)}
+        rows={calculateStockLevels(products, shipments)}
         getRowKey={({ product }) => product.id}
       />
     </>

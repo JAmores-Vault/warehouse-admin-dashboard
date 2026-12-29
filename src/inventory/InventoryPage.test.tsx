@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { findProduct, PRODUCTS } from '../data/products'
 import type { Shipment } from '../data/types'
@@ -39,4 +40,29 @@ test('adds a received shipment to stock on hand', () => {
   const { tape } = renderInventory([received])
   expect(within(tape).getByText(String(startingStock + 500))).toBeInTheDocument()
   expect(within(tape).getByText('In stock')).toBeInTheDocument()
+})
+
+const getProductNames = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('rowheader')
+    .map(({ textContent }) => textContent)
+
+test('sorts by stock on hand', async () => {
+  const { table } = renderInventory([])
+  await userEvent.click(within(table).getByRole('columnheader', { name: 'On hand' }))
+  const expected = PRODUCTS.toSorted((a, b) => a.startingStock - b.startingStock)
+  expect(getProductNames(table)).toEqual(expected.map(({ name }) => name))
+})
+
+test('sorts low stock to the top', async () => {
+  const { table } = renderInventory([])
+  await userEvent.click(within(table).getByRole('columnheader', { name: 'Stock level' }))
+  expect(getProductNames(table).slice(0, 4)).toEqual(['Packing tape', 'Hard hats', 'Extension cords', 'Shipping boxes'])
+})
+
+test('filters by category', async () => {
+  const { table } = renderInventory([])
+  await userEvent.click(screen.getByRole('combobox', { name: 'Filter by category' }))
+  await userEvent.click(screen.getByTitle('Safety'))
+  expect(getProductNames(table)).toEqual(['Work gloves', 'Hard hats', 'Safety vests'])
 })
