@@ -1,9 +1,9 @@
-import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
-import { Button, Flex, Tag, type TableColumnsType } from 'antd'
+import { Tag, type TableColumnsType } from 'antd'
 import { formatDate } from '../data/dates'
 import { findProduct } from '../data/products'
 import { findSupplier } from '../data/suppliers'
 import type { Shipment, ShipmentStatus } from '../data/types'
+import { ShipmentRowActions, type ShipmentActions } from './ShipmentRowActions'
 
 const STATUS_COLORS: Record<ShipmentStatus, string> = {
   Ordered: 'default',
@@ -13,29 +13,6 @@ const STATUS_COLORS: Record<ShipmentStatus, string> = {
 
 const getSupplierName = ({ supplierId }: Shipment) => findSupplier(supplierId)?.name ?? supplierId
 const getProductName = ({ productId }: Shipment) => findProduct(productId)?.name ?? productId
-
-interface ShipmentActions {
-  onEdit: (shipment: Shipment) => void
-  onDelete: (shipment: Shipment) => void
-}
-
-function RowActions({ shipment, onEdit, onDelete }: ShipmentActions & { shipment: Shipment }) {
-  return (
-    <Flex gap="small">
-      <Button
-        icon={<EditOutlined />}
-        aria-label={`Edit shipment ${shipment.id}`}
-        onClick={() => onEdit(shipment)}
-      />
-      <Button
-        danger
-        icon={<DeleteOutlined />}
-        aria-label={`Delete shipment ${shipment.id}`}
-        onClick={() => onDelete(shipment)}
-      />
-    </Flex>
-  )
-}
 
 export function buildShipmentColumns({ onEdit, onDelete }: ShipmentActions): TableColumnsType<Shipment> {
   return [
@@ -82,7 +59,7 @@ export function buildShipmentColumns({ onEdit, onDelete }: ShipmentActions): Tab
     {
       title: 'Actions',
       key: 'actions',
-      render: (_, shipment) => <RowActions shipment={shipment} onEdit={onEdit} onDelete={onDelete} />,
+      render: (_, shipment) => <ShipmentRowActions shipment={shipment} onEdit={onEdit} onDelete={onDelete} />,
     },
   ]
 }
