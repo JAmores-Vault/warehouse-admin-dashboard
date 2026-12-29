@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 // Relative paths, so the tests also work when the site is not at the domain root.
@@ -39,6 +40,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+// The local preview server answers every address, so it would hide a missing file.
+test('the build has an HTML file for every page', () => {
+  test.skip(Boolean(process.env.BASE_URL), 'Only the local build can be inspected')
+  const files = PAGES.map(([path]) => (path === './' ? 'index.html' : `${path}.html`))
+  const missing = [...files, '404.html'].filter((file) => !existsSync(`dist/${file}`))
+  expect(missing).toEqual([])
+})
 
 test('every page is reachable from the navigation', async ({ page }) => {
   await page.goto('./')
