@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { createSeedShipments } from '../data/seedShipments'
 import type { Shipment } from '../data/types'
-import { loadShipments, saveShipments, SHIPMENTS_STORAGE_KEY } from './shipmentStorage'
+import { loadShipments, saveShipments, SHIPMENTS_BACKUP_KEY, SHIPMENTS_STORAGE_KEY } from './shipmentStorage'
 
 const TODAY = '2026-03-01'
 const SEED = createSeedShipments(TODAY)
@@ -51,6 +51,7 @@ describe('loadShipments', () => {
     ['nothing in it', null],
     ['a blank id', { ...ordered, id: '' }],
     ['an id in another format', { ...ordered, id: 'ABC' }],
+    ['an oversized number in its id', { ...ordered, id: `SHP-${'9'.repeat(22)}` }],
     ['an unknown supplier', { ...ordered, supplierId: 'nobody' }],
     ['an unknown product', { ...ordered, productId: 'nothing' }],
     ['a quantity of zero', { ...ordered, quantity: 0 }],
@@ -78,11 +79,45 @@ describe('loadShipments', () => {
   })
 })
 
-test('warns instead of throwing when shipments cannot be saved', () => {
+describe('the backup of damaged data', () => {
+  const partlyValid = JSON.stringify([received, { ...ordered, quantity: 0 }])
+
+  test.each([
+    ['unreadable', '{oops'],
+    ['partly invalid', partlyValid],
+  ])('keeps the original text when it is %s', (_, saved) => {
+    silenceWarnings()
+    localStorage.setItem(SHIPMENTS_STORAGE_KEY, saved)
+    loadShipments(TODAY)
+    expect(localStorage.getItem(SHIPMENTS_BACKUP_KEY)).toBe(saved)
+  })
+
+  test('is not made on a first visit or for valid data', () => {
+    loadShipments(TODAY)
+    saveShipments([ordered])
+    loadShipments(TODAY)
+    expect(localStorage.getItem(SHIPMENTS_BACKUP_KEY)).toBeNull()
+  })
+
+  test('does not stop the app when it cannot be made', () => {
+    silenceWarnings()
+    localStorage.setItem(SHIPMENTS_STORAGE_KEY, partlyValid)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full')
+    })
+    expect(loadShipments(TODAY)).toEqual([received])
+  })
+})
+
+test('reports that shipments were saved', () => {
+  expect(saveShipments([ordered])).toBe(true)
+})
+
+test('warns and reports failure instead of throwing when shipments cannot be saved', () => {
   const warn = silenceWarnings()
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('blocked')
   })
-  expect(() => saveShipments([ordered])).not.toThrow()
+  expect(saveShipments([ordered])).toBe(false)
   expect(warn).toHaveBeenCalledOnce()
 })
