@@ -2,7 +2,7 @@
 
 A dashboard for a warehouse manager at a small company: incoming shipments, stock, and meetings in one place. This is a portfolio project that uses a made-up scenario and sample data.
 
-**Status:** the app shell is in place, with navigation, light and dark mode, and desktop and tablet layouts. The pages are placeholders until their features are built.
+**Status:** shipments can be logged, edited, and deleted, and the inventory and supplier pages follow them. Changes are saved in the browser. The dashboard, calendar, and FAQ pages are placeholders until their features are built.
 
 ## Stack
 
