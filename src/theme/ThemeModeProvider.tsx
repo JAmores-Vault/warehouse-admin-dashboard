@@ -1,4 +1,4 @@
-import { ConfigProvider, theme } from 'antd'
+import { App, ConfigProvider, theme } from 'antd'
 import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { resolveInitialMode, saveMode, type ThemeMode } from './themeMode'
 import { ThemeModeContext } from './useThemeMode'
@@ -28,7 +28,10 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeModeContext value={value}>
-      <ConfigProvider theme={{ algorithm: ALGORITHMS[mode] }}>{children}</ConfigProvider>
+      <ConfigProvider theme={{ algorithm: ALGORITHMS[mode] }}>
+        {/* Gives messages and confirmations opened from code the current theme. */}
+        <App>{children}</App>
+      </ConfigProvider>
     </ThemeModeContext>
   )
 }
