@@ -1,13 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// Relative paths, so the tests also work when the site is not at the domain root.
 const PAGES = [
-  ['/', 'Dashboard'],
-  ['/shipments', 'Shipments'],
-  ['/shipments/new', 'Log Shipment'],
-  ['/inventory', 'Inventory'],
-  ['/suppliers', 'Suppliers'],
-  ['/calendar', 'Calendar'],
-  ['/faq', 'FAQ'],
+  ['./', 'Dashboard'],
+  ['./shipments', 'Shipments'],
+  ['./shipments/new', 'Log Shipment'],
+  ['./inventory', 'Inventory'],
+  ['./suppliers', 'Suppliers'],
+  ['./calendar', 'Calendar'],
+  ['./faq', 'FAQ'],
 ] as const
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -40,7 +41,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('every page is reachable from the navigation', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   const nav = page.getByRole('navigation', { name: 'Main' })
   for (const [path, name] of PAGES.toReversed()) {
     await nav.getByRole('menuitem', { name, exact: true }).click()
@@ -50,7 +51,7 @@ test('every page is reachable from the navigation', async ({ page }) => {
 })
 
 test('the theme choice is kept after a refresh', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByRole('switch', { name: 'Dark mode' }).click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -58,7 +59,7 @@ test('the theme choice is kept after a refresh', async ({ page }) => {
 })
 
 test('the sidebar starts collapsed only on tablet', async ({ page }, testInfo) => {
-  await page.goto('/')
+  await page.goto('./')
   const name = testInfo.project.name === 'tablet' ? 'Expand navigation' : 'Collapse navigation'
   await expect(page.getByRole('button', { name })).toBeVisible()
 })
@@ -71,13 +72,13 @@ test.describe('before the app has loaded', () => {
 
   test('the page is already dark on a dark device', async ({ page }) => {
     await blockApp(page)
-    await page.goto('/')
+    await page.goto('./')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   })
 
   test('a saved choice wins over the device setting', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.getByRole('switch', { name: 'Dark mode' }).click()
     await blockApp(page)
     await page.reload()
@@ -86,7 +87,7 @@ test.describe('before the app has loaded', () => {
 })
 
 test('the navigation works with only the keyboard and always shows focus', async ({ page }, testInfo) => {
-  await page.goto('/')
+  await page.goto('./')
   const nav = page.getByRole('navigation', { name: 'Main' })
   await page.getByRole('switch', { name: 'Dark mode' }).focus()
   await page.keyboard.press('Tab')
@@ -106,5 +107,5 @@ test('the navigation works with only the keyboard and always shows focus', async
 
   // One Back press returns to the start, so Enter navigated exactly once.
   await page.goBack()
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('./')
 })

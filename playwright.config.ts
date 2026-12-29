@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const LOCAL_URL = 'http://127.0.0.1:4173'
+// Must match the BASE_PATH the app was built with.
+const LOCAL_URL = `http://127.0.0.1:4173${process.env.BASE_PATH ?? '/'}`
 // Set BASE_URL to run the same checks against the deployed site.
-const liveUrl = process.env.BASE_URL
+// The trailing slash keeps relative test paths inside the site's folder.
+const liveUrl = process.env.BASE_URL?.replace(/\/*$/, '/')
 
 export default defineConfig({
   testDir: './e2e',
