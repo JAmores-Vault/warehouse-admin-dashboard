@@ -70,6 +70,25 @@ test('hands over the changed details when saved', async () => {
   await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...received, quantity: 42 }))
 })
 
+test('moves to the first field that needs attention', async () => {
+  const { user } = renderForm()
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.getByLabelText('Supplier')).toHaveFocus())
+})
+
+test.each(['Expected date', 'Received date'])('keeps a typed date without saving when Enter is pressed in %s', async (label) => {
+  const { onSubmit, user } = renderForm(received)
+  const field = screen.getByLabelText(label)
+  await user.clear(field)
+  await user.type(field, '2026-03-05{Enter}')
+  expect(field).toHaveValue('2026-03-05')
+  expect(onSubmit).not.toHaveBeenCalled()
+
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  const changed = label === 'Expected date' ? { expectedDate: '2026-03-05' } : { receivedDate: '2026-03-05' }
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...received, ...changed }))
+})
+
 test('can be cancelled without saving', async () => {
   const { onSubmit, onCancel, user } = renderForm(ordered)
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
