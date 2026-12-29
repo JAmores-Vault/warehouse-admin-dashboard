@@ -1,6 +1,6 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import type { Shipment } from '../data/types'
 import { renderApp } from '../test/renderApp'
 import { SHIPMENTS_STORAGE_KEY } from './shipmentStorage'
@@ -109,6 +109,65 @@ test('asks before deleting a shipment', async () => {
   await waitFor(() => expect(queryRow('SHP-1001')).not.toBeInTheDocument())
   expect(queryRow('SHP-1002')).toBeInTheDocument()
   expect(await screen.findByText('Shipment SHP-1001 deleted.')).toBeInTheDocument()
+})
+
+test('moves focus to a button that still exists after a delete', async () => {
+  const user = userEvent.setup()
+  renderApp('/shipments')
+  await user.click(screen.getByRole('button', { name: 'Delete shipment SHP-1001' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+  await waitForDialogToClose()
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Log shipment' })).toHaveFocus())
+})
+
+test('does not claim a delete was saved when saving fails', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const user = userEvent.setup()
+  renderApp('/shipments')
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  await user.click(screen.getByRole('button', { name: 'Delete shipment SHP-1001' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+  expect(await screen.findByText(/Changes can't be saved/)).toBeInTheDocument()
+  expect(screen.queryByText('Shipment SHP-1001 deleted.')).not.toBeInTheDocument()
+})
+
+test('explains when the shipment being edited was deleted in another tab', async () => {
+  const user = userEvent.setup()
+  renderApp('/shipments')
+  await user.click(screen.getByRole('button', { name: 'Edit shipment SHP-1001' }))
+  const dialog = await screen.findByRole('dialog')
+  const newValue = JSON.stringify([received])
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: SHIPMENTS_STORAGE_KEY, newValue }))
+  })
+  await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+  expect(await screen.findByText('Shipment SHP-1001 was deleted in another tab.')).toBeInTheDocument()
+  expect(screen.queryByText('Shipment SHP-1001 updated.')).not.toBeInTheDocument()
+})
+
+test('sorts by received date, with shipments that have not arrived first', async () => {
+  save([{ ...received, id: 'SHP-1003', receivedDate: '2026-02-20' }, ordered, received])
+  const user = userEvent.setup()
+  renderApp('/shipments')
+  await user.click(within(getTable()).getByRole('columnheader', { name: 'Received' }))
+  const ids = within(getTable()).getAllByText(/^SHP-/)
+  expect(ids.map(({ textContent }) => textContent)).toEqual(['SHP-1001', 'SHP-1003', 'SHP-1002'])
+})
+
+test('filters by status and can show everything again', async () => {
+  const user = userEvent.setup()
+  renderApp('/shipments')
+  const filter = screen.getByRole('combobox', { name: 'Filter by status' })
+  await user.click(filter)
+  await user.click(screen.getByTitle('Ordered'))
+  expect(queryRow('SHP-1001')).toBeInTheDocument()
+  expect(queryRow('SHP-1002')).not.toBeInTheDocument()
+
+  await user.click(filter)
+  await user.click(screen.getByTitle('All statuses'))
+  expect(queryRow('SHP-1002')).toBeInTheDocument()
 })
 
 test('says so when there are no shipments', () => {

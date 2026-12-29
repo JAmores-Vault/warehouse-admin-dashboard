@@ -3,7 +3,7 @@ import { Button, Flex, Tag, type TableColumnsType } from 'antd'
 import { formatDate } from '../data/dates'
 import { findProduct } from '../data/products'
 import { findSupplier } from '../data/suppliers'
-import { SHIPMENT_STATUSES, type Shipment, type ShipmentStatus } from '../data/types'
+import type { Shipment, ShipmentStatus } from '../data/types'
 
 const STATUS_COLORS: Record<ShipmentStatus, string> = {
   Ordered: 'default',
@@ -17,6 +17,24 @@ const getProductName = ({ productId }: Shipment) => findProduct(productId)?.name
 interface ShipmentActions {
   onEdit: (shipment: Shipment) => void
   onDelete: (shipment: Shipment) => void
+}
+
+function RowActions({ shipment, onEdit, onDelete }: ShipmentActions & { shipment: Shipment }) {
+  return (
+    <Flex gap="small">
+      <Button
+        icon={<EditOutlined />}
+        aria-label={`Edit shipment ${shipment.id}`}
+        onClick={() => onEdit(shipment)}
+      />
+      <Button
+        danger
+        icon={<DeleteOutlined />}
+        aria-label={`Delete shipment ${shipment.id}`}
+        onClick={() => onDelete(shipment)}
+      />
+    </Flex>
+  )
 }
 
 export function buildShipmentColumns({ onEdit, onDelete }: ShipmentActions): TableColumnsType<Shipment> {
@@ -48,8 +66,6 @@ export function buildShipmentColumns({ onEdit, onDelete }: ShipmentActions): Tab
       title: 'Status',
       dataIndex: 'status',
       render: (status: ShipmentStatus) => <Tag color={STATUS_COLORS[status]}>{status}</Tag>,
-      filters: SHIPMENT_STATUSES.map((status) => ({ text: status, value: status })),
-      onFilter: (value, { status }) => status === value,
     },
     {
       title: 'Expected',
@@ -66,21 +82,7 @@ export function buildShipmentColumns({ onEdit, onDelete }: ShipmentActions): Tab
     {
       title: 'Actions',
       key: 'actions',
-      render: (_, shipment) => (
-        <Flex gap="small">
-          <Button
-            icon={<EditOutlined />}
-            aria-label={`Edit shipment ${shipment.id}`}
-            onClick={() => onEdit(shipment)}
-          />
-          <Button
-            danger
-            icon={<DeleteOutlined />}
-            aria-label={`Delete shipment ${shipment.id}`}
-            onClick={() => onDelete(shipment)}
-          />
-        </Flex>
-      ),
+      render: (_, shipment) => <RowActions shipment={shipment} onEdit={onEdit} onDelete={onDelete} />,
     },
   ]
 }
