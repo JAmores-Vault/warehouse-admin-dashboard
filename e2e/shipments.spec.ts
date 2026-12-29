@@ -29,13 +29,13 @@ async function readStock(page: Page): Promise<Stock> {
 }
 
 /** Refreshes both pages, so every check reads what was saved. */
-async function expectAfterRefresh(page: Page, id: string, rowTexts: string[] | null, stock: Stock) {
+async function expectAfterRefresh(page: Page, id: string, cells: string[] | null, stock: Stock) {
   await page.goto('./shipments')
   await page.reload()
   await expect(page.getByRole('table', { name: 'Shipments' }).getByRole('row').nth(1)).toBeVisible()
   const row = getRow(page, 'Shipments', new RegExp(id))
-  if (rowTexts === null) await expect(row).toHaveCount(0)
-  for (const text of rowTexts ?? []) await expect(row).toContainText(text)
+  if (cells === null) await expect(row).toHaveCount(0)
+  for (const name of cells ?? []) await expect(row.getByRole('cell', { name, exact: true })).toBeVisible()
   expect(await readStock(page)).toEqual(stock)
 }
 
@@ -47,8 +47,7 @@ async function choose(form: Locator, label: string, option: string) {
 async function pickToday(form: Locator, label: string) {
   const field = form.getByLabel(label, { exact: true })
   await field.fill(TODAY)
-  // Leaving the field keeps the typed date. Enter would also submit the form.
-  await field.press('Tab')
+  await field.press('Enter')
   await expect(field).toHaveValue(TODAY)
 }
 
@@ -112,6 +111,8 @@ test('a shipment can be logged, edited, received, and deleted, and stock follows
     const dialog = page.getByRole('dialog', { name: `Delete shipment ${id}?` })
     await dialog.getByRole('button', { name: 'Delete' }).click()
     await expect(getRow(page, 'Shipments', new RegExp(id))).toHaveCount(0)
+    // The focused delete button is gone, so focus moves to one that remains.
+    await expect(page.getByRole('button', { name: 'Log shipment' })).toBeFocused()
     await expectAfterRefresh(page, id, null, start)
   })
 })
@@ -119,11 +120,47 @@ test('a shipment can be logged, edited, received, and deleted, and stock follows
 test('the status filter narrows the list', async ({ page }) => {
   await page.goto('./shipments')
   const table = page.getByRole('table', { name: 'Shipments' })
-  await table.getByRole('columnheader', { name: 'Status' }).getByRole('button').click()
-  await page.getByRole('menuitem', { name: 'Ordered' }).click()
-  await page.getByRole('button', { name: 'OK' }).click()
-  await expect(table.getByRole('cell', { name: 'In transit' })).toHaveCount(0)
+  await expect(table.getByRole('cell', { name: 'Received', exact: true })).not.toHaveCount(0)
+
+  await choose(page.locator('body'), 'Filter by status', 'Ordered')
+  await expect(table.getByRole('cell', { name: 'Received', exact: true })).toHaveCount(0)
+  await expect(table.getByRole('cell', { name: 'In transit', exact: true })).toHaveCount(0)
   await expect(table.getByRole('cell', { name: 'Ordered', exact: true })).not.toHaveCount(0)
+})
+
+test('the filters work with only the keyboard', async ({ page }) => {
+  await page.goto('./shipments')
+  const shipments = page.getByRole('table', { name: 'Shipments' })
+  await page.getByRole('button', { name: 'Log shipment' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('combobox', { name: 'Filter by status' })).toBeFocused()
+  // Opens the list on "All statuses", then moves to "Ordered".
+  for (const key of ['Enter', 'ArrowDown', 'Enter']) await page.keyboard.press(key)
+  await expect(shipments.getByRole('cell', { name: 'Received', exact: true })).toHaveCount(0)
+  await expect(shipments.getByRole('cell', { name: 'Ordered', exact: true })).not.toHaveCount(0)
+
+  await page.goto('./inventory')
+  const inventory = page.getByRole('table', { name: 'Inventory' })
+  // The menu is the last stop before the page's own content.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('menu').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('combobox', { name: 'Filter by category' })).toBeFocused()
+  for (const key of ['Enter', 'ArrowDown', 'Enter']) await page.keyboard.press(key)
+  await expect(inventory.getByRole('cell', { name: 'Safety', exact: true })).toHaveCount(0)
+  await expect(inventory.getByRole('cell', { name: 'Packaging', exact: true })).not.toHaveCount(0)
+})
+
+test('two fast clicks log only one shipment', async ({ page }) => {
+  await page.goto('./shipments/new')
+  const form = page.locator('form')
+  await choose(form, 'Supplier', SUPPLIER)
+  await choose(form, 'Product', PRODUCT)
+  await form.getByLabel('Quantity').fill(String(LOGGED_QUANTITY))
+  await pickToday(form, 'Expected date')
+  await form.getByRole('button', { name: 'Log shipment' }).dblclick()
+  await expect(page).toHaveURL('./shipments')
+  const table = page.getByRole('table', { name: 'Shipments' })
+  await expect(table.getByRole('cell', { name: String(LOGGED_QUANTITY), exact: true })).toHaveCount(1)
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
