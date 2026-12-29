@@ -1,0 +1,12 @@
+/*
+ * Ant Design focuses the link inside a menu item, and a collapsed sidebar hides
+ * that link. Drawing the ring on the item keeps keyboard focus visible either way.
+ */
+.main-nav .ant-menu-item:has(a:focus-visible) {
+  outline: 3px solid var(--ant-color-primary);
+  outline-offset: -3px;
+}
+
+.main-nav .ant-menu-item a:focus-visible {
+  outline: none;
+}

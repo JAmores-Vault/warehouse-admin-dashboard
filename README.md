@@ -6,7 +6,7 @@ A dashboard for a warehouse manager at a small company: incoming shipments, stoc
 
 ## Stack
 
-React, TypeScript, Vite, Ant Design, and React Router. Tested with Vitest and Playwright. Hosted on AWS Amplify.
+React, TypeScript, Vite, Ant Design, and React Router. Tested with Vitest and Playwright. Hosted on GitHub Pages.
 
 ## Run it
 
@@ -30,9 +30,13 @@ npm run test:e2e                               # tests the built app, so build f
 To run the browser tests against a deployed site:
 
 ```bash
-BASE_URL=https://your-app.amplify.app npm run test:e2e
+BASE_URL=https://jamores-vault.github.io/warehouse-admin-dashboard/ npm run test:e2e
 ```
 
 ## Deployment
 
-AWS Amplify builds the app using the settings in `amplify.jsonc`. Pushes to `main` deploy to production, and other branches deploy to a preview.
+Every pull request is checked by `.github/workflows/deploy.yml`. Pushes to `main` run the same checks, then deploy to GitHub Pages at https://jamores-vault.github.io/warehouse-admin-dashboard/.
+
+GitHub Pages serves the site from a folder, so the workflow sets `BASE_PATH=/warehouse-admin-dashboard/`. Without it, the app is built for the root of a domain. When adding a page, also add its address to `src/pages/pagePaths.ts` so it gets its own HTML file.
+
+`amplify.jsonc` holds the settings for hosting on AWS Amplify instead, which is not in use yet.

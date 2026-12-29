@@ -1,0 +1,15 @@
+import { createContext, useContext } from 'react'
+import type { ThemeMode } from './themeMode'
+
+export interface ThemeModeContextValue {
+  mode: ThemeMode
+  setMode: (mode: ThemeMode) => void
+}
+
+export const ThemeModeContext = createContext<ThemeModeContextValue | null>(null)
+
+export function useThemeMode(): ThemeModeContextValue {
+  const value = useContext(ThemeModeContext)
+  if (!value) throw new Error('useThemeMode must be used inside ThemeModeProvider')
+  return value
+}
