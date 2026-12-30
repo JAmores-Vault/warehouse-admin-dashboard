@@ -89,6 +89,20 @@ test.each(['Expected date', 'Received date'])('keeps a typed date without saving
   await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...received, ...changed }))
 })
 
+test.each([
+  ['Expected date', '1/15/2027', /^Type the date like 2027-01-15\.$/],
+  ['Received date', 'garbage', /^Type the date like 2027-01-15, no later than /],
+  ['Received date', '2999-01-01', /^Type the date like 2027-01-15, no later than /],
+])('does not save the old value when %s cannot be used as typed: %s', async (label, text, message) => {
+  const { onSubmit, user } = renderForm(received)
+  const field = screen.getByLabelText(label)
+  await user.clear(field)
+  await user.type(field, text)
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(onSubmit).not.toHaveBeenCalled()
+})
+
 test('can be cancelled without saving', async () => {
   const { onSubmit, onCancel, user } = renderForm(ordered)
   await user.click(screen.getByRole('button', { name: 'Cancel' }))

@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { MeetingsProvider } from './meetings/MeetingsProvider'
 import { routes } from './routes'
 import { ShipmentsProvider } from './shipments/ShipmentsProvider'
 import { ThemeModeProvider } from './theme/ThemeModeProvider'
@@ -15,7 +16,9 @@ createRoot(root).render(
   <StrictMode>
     <ThemeModeProvider>
       <ShipmentsProvider>
-        <RouterProvider router={router} />
+        <MeetingsProvider>
+          <RouterProvider router={router} />
+        </MeetingsProvider>
       </ShipmentsProvider>
     </ThemeModeProvider>
   </StrictMode>,

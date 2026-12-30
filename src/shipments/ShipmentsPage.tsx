@@ -5,14 +5,14 @@ import { useNavigate } from 'react-router'
 import { DataTable } from '../components/DataTable'
 import { FilterSelect } from '../components/FilterSelect'
 import { PageTitle } from '../components/PageTitle'
+import { useConfirmDelete } from '../components/useConfirmDelete'
 import { SHIPMENT_STATUSES, type Shipment, type ShipmentStatus } from '../data/types'
 import { buildShipmentColumns } from './buildShipmentColumns'
 import { EditShipmentModal } from './EditShipmentModal'
-import { useConfirmDelete } from './useConfirmDelete'
 import { useShipments } from './useShipments'
 
 export function ShipmentsPage() {
-  const { shipments } = useShipments()
+  const { shipments, deleteShipment } = useShipments()
   const navigate = useNavigate()
   const logButton = useRef<HTMLButtonElement>(null)
   const confirmDelete = useConfirmDelete(() => logButton.current?.focus())
@@ -25,6 +25,14 @@ export function ShipmentsPage() {
     setEdited(shipment)
     setIsEditing(true)
   }
+
+  const handleDelete = ({ id }: Shipment) =>
+    confirmDelete({
+      title: `Delete shipment ${id}?`,
+      content: 'Inventory will be updated to match. This cannot be undone.',
+      onDelete: () => deleteShipment(id),
+      successText: `Shipment ${id} deleted.`,
+    })
 
   return (
     <>
@@ -48,7 +56,7 @@ export function ShipmentsPage() {
       />
       <DataTable
         label="Shipments"
-        columns={buildShipmentColumns({ onEdit: handleEdit, onDelete: confirmDelete })}
+        columns={buildShipmentColumns({ onEdit: handleEdit, onDelete: handleDelete })}
         rows={shipments.filter((shipment) => status === null || shipment.status === status)}
         getRowKey={({ id }) => id}
         emptyText="No shipments to show."

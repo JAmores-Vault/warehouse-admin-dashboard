@@ -1,5 +1,6 @@
+import dayjs from 'dayjs'
 import { describe, expect, test } from 'vitest'
-import { formatDate, isIsoDate } from './dates'
+import { formatDate, formatMonth, isIsoDate } from './dates'
 
 describe('isIsoDate', () => {
   test('accepts a real calendar date', () => {
@@ -16,4 +17,8 @@ describe('isIsoDate', () => {
 
 test('formats a date for reading', () => {
   expect(formatDate('2026-12-05')).toBe('Dec 5, 2026')
+})
+
+test('formats a month for reading', () => {
+  expect(formatMonth(dayjs('2026-12-05'))).toBe('December 2026')
 })
