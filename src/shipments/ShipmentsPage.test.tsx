@@ -111,6 +111,14 @@ test('asks before deleting a shipment', async () => {
   expect(await screen.findByText('Shipment SHP-1001 deleted.')).toBeInTheDocument()
 })
 
+test('starts on Cancel when asking, so pressing Enter twice deletes nothing', async () => {
+  const user = userEvent.setup()
+  renderApp('/shipments')
+  await user.click(screen.getByRole('button', { name: 'Delete shipment SHP-1001' }))
+  const dialog = await screen.findByRole('dialog')
+  await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus())
+})
+
 test('moves focus to a button that still exists after a delete', async () => {
   const user = userEvent.setup()
   renderApp('/shipments')

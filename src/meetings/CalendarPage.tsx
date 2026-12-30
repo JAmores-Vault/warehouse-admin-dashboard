@@ -3,16 +3,17 @@ import { Button, Flex } from 'antd'
 import dayjs from 'dayjs'
 import { useRef, useState } from 'react'
 import { PageTitle } from '../components/PageTitle'
+import { useConfirmDelete } from '../components/useConfirmDelete'
 import { formatMonth, toIsoDate } from '../data/dates'
+import type { Meeting } from '../data/types'
 import { MeetingCalendar } from './MeetingCalendar'
 import { MeetingList } from './MeetingList'
 import { MeetingModal, type MeetingRequest } from './MeetingModal'
 import { findMeetingsInMonth } from './meetingsByDate'
-import { useConfirmDelete } from './useConfirmDelete'
 import { useMeetings } from './useMeetings'
 
 export function CalendarPage() {
-  const { meetings } = useMeetings()
+  const { meetings, deleteMeeting } = useMeetings()
   const scheduleButton = useRef<HTMLButtonElement>(null)
   const focusScheduleButton = () => scheduleButton.current?.focus()
   const confirmDelete = useConfirmDelete(focusScheduleButton)
@@ -26,6 +27,14 @@ export function CalendarPage() {
     setRequest((previous) => ({ number: (previous?.number ?? 0) + 1, initialDetails }))
     setIsOpen(true)
   }
+
+  const handleDelete = ({ id, title }: Meeting) =>
+    confirmDelete({
+      title: `Delete ${title}?`,
+      content: 'This cannot be undone.',
+      onDelete: () => deleteMeeting(id),
+      successText: 'Meeting deleted.',
+    })
 
   return (
     <>
@@ -45,7 +54,7 @@ export function CalendarPage() {
         month={formatMonth(selectedDay)}
         meetings={findMeetingsInMonth(meetings, toIsoDate(selectedDay))}
         onEdit={openModal}
-        onDelete={confirmDelete}
+        onDelete={handleDelete}
       />
       {request && (
         <MeetingModal
