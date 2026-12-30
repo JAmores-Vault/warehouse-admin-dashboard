@@ -24,7 +24,7 @@ function MeetingItem({ meeting, onEdit, onDelete }: MeetingActions & { meeting: 
       <Flex gap="middle" align="start">
         <Flex vertical style={{ width: DATE_COLUMN_WIDTH, flexShrink: 0 }}>
           <Typography.Text>{formatDate(date)}</Typography.Text>
-          <Typography.Text type="secondary">{`${startTime} to ${endTime}`}</Typography.Text>
+          <Typography.Text>{`${startTime} to ${endTime}`}</Typography.Text>
         </Flex>
         <Flex vertical style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
           <Typography.Title level={3} style={{ fontSize: token.fontSize, lineHeight: token.lineHeight, margin: 0 }}>
@@ -32,9 +32,7 @@ function MeetingItem({ meeting, onEdit, onDelete }: MeetingActions & { meeting: 
           </Typography.Title>
           {supplier && <Typography.Text>{supplier.name}</Typography.Text>}
           {notes && (
-            <Typography.Text type="secondary" style={{ whiteSpace: 'pre-line' }}>
-              {notes}
-            </Typography.Text>
+            <Typography.Text style={{ whiteSpace: 'pre-line' }}>{notes}</Typography.Text>
           )}
         </Flex>
         <Flex gap="small">
