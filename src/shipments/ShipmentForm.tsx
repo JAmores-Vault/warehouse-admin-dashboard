@@ -1,6 +1,6 @@
 import { Button, DatePicker, Flex, Form, InputNumber, Select } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import type { KeyboardEvent } from 'react'
+import { keepEnterInField } from '../components/keepEnterInField'
 import { PRODUCTS } from '../data/products'
 import { SUPPLIERS } from '../data/suppliers'
 import { SHIPMENT_STATUSES, type ShipmentDetails } from '../data/types'
@@ -13,11 +13,6 @@ const SUPPLIER_OPTIONS = SUPPLIERS.map(({ id, name }) => ({ value: id, label: na
 const PRODUCT_OPTIONS = PRODUCTS.map(({ id, name }) => ({ value: id, label: name }))
 const STATUS_OPTIONS = SHIPMENT_STATUSES.map((status) => ({ value: status, label: status }))
 const NEW_SHIPMENT: Partial<ShipmentFormValues> = { status: 'Ordered' }
-
-/** Enter confirms a typed date. Without this, the browser would submit the form as well. */
-function keepEnterInField(event: KeyboardEvent): void {
-  if (event.key === 'Enter') event.preventDefault()
-}
 
 interface DateFieldProps {
   name: 'expectedDate' | 'receivedDate'
