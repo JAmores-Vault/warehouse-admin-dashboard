@@ -1,6 +1,7 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { Button, Calendar, Card, Flex, Grid, theme, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
+import type { CSSProperties } from 'react'
 import { formatMonth, toIsoDate } from '../data/dates'
 import type { Meeting } from '../data/types'
 import { findMeetingsOnDay } from './meetingsByDate'
@@ -41,9 +42,18 @@ function getDayLines(meetings: readonly Meeting[], isWide: boolean): string[] {
   return [...shown, `${lines.length - shown.length} more`]
 }
 
-function DayMeetings({ lines }: { lines: readonly string[] }) {
+interface DayMeetingsProps {
+  lines: readonly string[]
+  isWide: boolean
+}
+
+function DayMeetings({ lines, isWide }: DayMeetingsProps) {
   const { token } = theme.useToken()
   if (lines.length === 0) return null
+  // Titles are cut to one line. A count has no spare room for padding, and wraps if it must.
+  const fit: CSSProperties = isWide
+    ? { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', paddingInline: token.paddingXXS }
+    : { textAlign: 'center' }
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
       {lines.map((line, index) => (
@@ -51,12 +61,9 @@ function DayMeetings({ lines }: { lines: readonly string[] }) {
         <li
           key={index}
           style={{
-            overflow: 'hidden',
-            whiteSpace: 'nowrap',
-            textOverflow: 'ellipsis',
+            ...fit,
             fontSize: token.fontSizeSM,
             marginBottom: token.marginXXS,
-            paddingInline: token.paddingXXS,
             borderRadius: token.borderRadiusSM,
             background: token.colorFillSecondary,
           }}
@@ -85,7 +92,9 @@ export function MeetingCalendar({ meetings, selectedDay, onSelectDay }: MeetingC
         value={selectedDay}
         onChange={onSelectDay}
         headerRender={({ value, onChange }) => <CalendarHeader day={value} onChange={onChange} />}
-        cellRender={(day) => <DayMeetings lines={getDayLines(findMeetingsOnDay(meetings, toIsoDate(day)), isWide)} />}
+        cellRender={(day) => (
+          <DayMeetings lines={getDayLines(findMeetingsOnDay(meetings, toIsoDate(day)), isWide)} isWide={isWide} />
+        )}
       />
     </Card>
   )
