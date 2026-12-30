@@ -1,5 +1,6 @@
-import { Button, Flex, Form, Input, Select, type FormRule } from 'antd'
+import { Button, Flex, Form, Input, Select, type FormRule, type InputRef } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
+import type { Ref } from 'react'
 import { DateField } from '../components/DateField'
 import { isMeetingTitle, MEETING_TITLE_MAX_LENGTH } from '../data/meetingTitle'
 import { SUPPLIERS } from '../data/suppliers'
@@ -45,13 +46,15 @@ interface MeetingFormProps {
   submitLabel: string
   onSubmit: (details: MeetingDetails) => void
   onCancel: () => void
+  /** Lets the pop-up move focus to the first field. */
+  titleRef?: Ref<InputRef>
 }
 
 function toInitialValues(details: MeetingFormProps['initialDetails']): Partial<MeetingFormValues> {
   return 'title' in details ? toFormValues(details) : { date: dayjs(details.date), supplierId: NO_SUPPLIER }
 }
 
-export function MeetingForm({ initialDetails, submitLabel, onSubmit, onCancel }: MeetingFormProps) {
+export function MeetingForm({ initialDetails, submitLabel, onSubmit, onCancel, titleRef }: MeetingFormProps) {
   return (
     <Form<MeetingFormValues>
       name="meeting"
@@ -61,7 +64,7 @@ export function MeetingForm({ initialDetails, submitLabel, onSubmit, onCancel }:
       scrollToFirstError={{ focus: true }}
     >
       <Form.Item name="title" label="Title" rules={TITLE_RULES} validateFirst>
-        <Input autoComplete="off" />
+        <Input ref={titleRef} autoComplete="off" />
       </Form.Item>
       <DateField name="date" label="Date" message="Choose a date." />
       <Flex gap="middle">

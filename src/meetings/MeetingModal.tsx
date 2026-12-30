@@ -1,4 +1,4 @@
-import { App, Modal } from 'antd'
+import { App, Modal, type InputRef } from 'antd'
 import { useRef } from 'react'
 import type { Meeting, MeetingDetails } from '../data/types'
 import { MeetingForm } from './MeetingForm'
@@ -28,6 +28,8 @@ export function MeetingModal({ request, isOpen, onClose, onSaved, onMissing }: M
   // A ref changes at once, so it also stops a second click that lands before the pop-up closes.
   const lastSubmitted = useRef<number | null>(null)
 
+  const titleInput = useRef<InputRef>(null)
+
   const { number, initialDetails } = request
   const editedId = 'id' in initialDetails ? initialDetails.id : null
   const isMissing = editedId !== null && !meetings.some(({ id }) => id === editedId)
@@ -45,6 +47,11 @@ export function MeetingModal({ request, isOpen, onClose, onSaved, onMissing }: M
     onSaved(details)
   }
 
+  // The pop-up would start on its Close button. Leaves alone anyone who is already in the form.
+  const focusTitle = () => {
+    if (!document.activeElement?.closest('form')) titleInput.current?.focus()
+  }
+
   return (
     <Modal
       title={editedId === null ? 'Schedule meeting' : 'Edit meeting'}
@@ -52,6 +59,9 @@ export function MeetingModal({ request, isOpen, onClose, onSaved, onMissing }: M
       onCancel={onClose}
       afterClose={() => {
         if (isMissing) onMissing()
+      }}
+      afterOpenChange={(isNowOpen) => {
+        if (isNowOpen) focusTitle()
       }}
       footer={null}
       destroyOnHidden
@@ -62,6 +72,7 @@ export function MeetingModal({ request, isOpen, onClose, onSaved, onMissing }: M
         submitLabel={editedId === null ? 'Save meeting' : 'Save changes'}
         onSubmit={handleSubmit}
         onCancel={onClose}
+        titleRef={titleInput}
       />
     </Modal>
   )
