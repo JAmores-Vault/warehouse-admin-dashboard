@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
+import { choose } from './support.ts'
 
 const TITLE = 'Dock safety walk'
 const EDITED_TITLE = 'Dock safety review'
@@ -32,6 +33,18 @@ const getListItem = (page: Page, title: string) =>
   getList(page)
     .getByRole('listitem')
     .filter({ has: page.getByRole('heading', { level: 3, name: title, exact: true }) })
+
+/**
+ * The room left in a line of a day after its visible text. Negative when the text is cut off.
+ * Measures the text itself, because scrollWidth is rounded and misses a cut of under a pixel.
+ */
+function getSpareWidth(line: Element): number {
+  const text = document.createRange()
+  if (line.firstChild) text.selectNode(line.firstChild)
+  const { paddingLeft, paddingRight } = getComputedStyle(line)
+  const room = line.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight)
+  return room - text.getBoundingClientRect().width
+}
 
 async function typeInPicker(form: Locator, label: string, text: string) {
   const field = form.getByLabel(label, { exact: true })
@@ -73,8 +86,7 @@ test('a meeting can be scheduled, edited, and deleted', async ({ page }, testInf
     await dialog.getByLabel('Title').fill(TITLE)
     await typeInPicker(dialog, 'Start time', '16:00')
     await typeInPicker(dialog, 'End time', '16:45')
-    await dialog.getByLabel('Supplier (optional)').click()
-    await page.locator('.ant-select-item-option').filter({ hasText: SUPPLIER }).click()
+    await choose(dialog, 'Supplier (optional)', SUPPLIER)
     await dialog.getByLabel('Notes (optional)').fill('Meet at dock 4.')
     await dialog.getByRole('button', { name: 'Save meeting' }).click()
     await expect(page.getByText('Meeting scheduled.')).toBeVisible()
@@ -186,6 +198,67 @@ test('two fast clicks schedule only one meeting', async ({ page }) => {
   await expect(getDayItems(page)).toHaveCount(1)
 })
 
+test('a day still shows its count when the sidebar is open on a small tablet', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  const meetings = Array.from({ length: 10 }, (_, index) => ({
+    id: String(index),
+    title: TITLE,
+    date: DAY,
+    startTime: '09:00',
+    endTime: '10:00',
+  }))
+  await page.addInitScript((saved) => localStorage.setItem('warehouse-admin.meetings', saved), JSON.stringify(meetings))
+  await page.goto('./calendar')
+  await page.getByRole('button', { name: 'Expand navigation' }).click()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCSS('width', '219px')
+
+  await expect(getDayItems(page)).toHaveText(['10 meetings'])
+  expect(await getDayItems(page).evaluate(getSpareWidth)).toBeGreaterThanOrEqual(0)
+})
+
+test('an unreadable time or date is explained, and nothing is saved', async ({ page }) => {
+  await page.goto('./calendar')
+  const item = getListItem(page, 'Morning stock check')
+  await item.getByRole('button', { name: /^Edit/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit meeting' })
+  const save = dialog.getByRole('button', { name: 'Save changes' })
+
+  await dialog.getByLabel('End time').fill('9:15')
+  await save.click()
+  await expect(dialog.getByText('Type the time like 09:15.')).toBeVisible()
+  await typeInPicker(dialog, 'End time', '09:15')
+
+  await dialog.getByLabel('Date', { exact: true }).fill('1/15/2027')
+  await save.click()
+  await expect(dialog.getByText('Type the date like 2027-01-15.')).toBeVisible()
+  await expect(page.getByText('Meeting updated.')).toHaveCount(0)
+  await page.reload()
+  await expect(item.getByText('08:30 to 09:00', { exact: true })).toBeVisible()
+})
+
+test('the form opens on the title, and closing it returns to the button that opened it', async ({ page }) => {
+  await page.goto('./calendar')
+  const dialog = await openScheduleForm(page)
+  await expect(dialog.getByLabel('Title')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Schedule meeting' })).toBeFocused()
+})
+
+test('Tab goes from the month buttons straight to the list, in every month', async ({ page }) => {
+  await page.goto('./calendar')
+  const today = page.getByRole('button', { name: 'Today' })
+  const firstEdit = getList(page).getByRole('button').first()
+  await today.focus()
+  await page.keyboard.press('Tab')
+  await expect(firstEdit).toBeFocused()
+
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await today.click()
+  await page.keyboard.press('Tab')
+  await expect(firstEdit).toBeFocused()
+})
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`a busy calendar in ${colorScheme} mode`, () => {
     test.use({ colorScheme })
@@ -211,16 +284,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       )
       expect(overflow).toBe(0)
       // The count is the last line on both sizes, and must never be cut off.
-      // Measures the text itself, because scrollWidth is rounded and misses a cut of under a pixel.
       const spareWidth = await getDayItems(page)
         .last()
-        .evaluate((element) => {
-          const text = document.createRange()
-          text.selectNodeContents(element)
-          const { paddingLeft, paddingRight } = getComputedStyle(element)
-          const room = element.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight)
-          return room - text.getBoundingClientRect().width
-        })
+        .evaluate(getSpareWidth)
       expect(spareWidth).toBeGreaterThanOrEqual(0)
       await page.screenshot({ path: testInfo.outputPath('busy.png'), fullPage: true })
 
