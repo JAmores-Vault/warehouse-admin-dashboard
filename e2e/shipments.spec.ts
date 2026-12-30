@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { choose } from './support.ts'
 
 const SUPPLIER = 'Summit Tools'
 const PRODUCT = 'Cordless drills'
@@ -37,11 +38,6 @@ async function expectAfterRefresh(page: Page, id: string, cells: string[] | null
   if (cells === null) await expect(row).toHaveCount(0)
   for (const name of cells ?? []) await expect(row.getByRole('cell', { name, exact: true })).toBeVisible()
   expect(await readStock(page)).toEqual(stock)
-}
-
-async function choose(form: Locator, label: string, option: string) {
-  await form.getByLabel(label, { exact: true }).click()
-  await form.page().locator('.ant-select-item-option').filter({ hasText: option }).click()
 }
 
 async function pickToday(form: Locator, label: string) {
