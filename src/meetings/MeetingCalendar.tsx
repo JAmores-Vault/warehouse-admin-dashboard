@@ -1,7 +1,8 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { Button, Calendar, Card, Flex, Grid, theme, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import type { CSSProperties } from 'react'
+import type { ReactNode } from 'react'
+import { VISUALLY_HIDDEN } from '../components/visuallyHidden'
 import { formatMonth, toIsoDate } from '../data/dates'
 import type { Meeting } from '../data/types'
 import { findMeetingsOnDay } from './meetingsByDate'
@@ -33,46 +34,65 @@ function CalendarHeader({ day, onChange }: CalendarHeaderProps) {
   )
 }
 
-function getDayLines(meetings: readonly Meeting[], isWide: boolean): string[] {
-  if (meetings.length === 0) return []
-  if (!isWide) return [meetings.length === 1 ? '1 meeting' : `${meetings.length} meetings`]
+/** One line per meeting, or fewer lines and a count when there are too many to fit. */
+function getDayLines(meetings: readonly Meeting[]): string[] {
   const lines = meetings.map(({ startTime, title }) => `${startTime} ${title}`)
   if (lines.length <= MAX_LINES) return lines
   const shown = lines.slice(0, MAX_LINES - 1)
   return [...shown, `${lines.length - shown.length} more`]
 }
 
+function DayLine({ children }: { children: ReactNode }) {
+  const { token } = theme.useToken()
+  return (
+    <li
+      style={{
+        // Keeps the hidden text in a count inside its own line.
+        position: 'relative',
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+        fontSize: token.fontSizeSM,
+        marginBottom: token.marginXXS,
+        paddingInline: token.paddingXXS,
+        borderRadius: token.borderRadiusSM,
+        background: token.colorFillSecondary,
+      }}
+    >
+      {children}
+    </li>
+  )
+}
+
 interface DayMeetingsProps {
-  lines: readonly string[]
+  meetings: readonly Meeting[]
   isWide: boolean
 }
 
-function DayMeetings({ lines, isWide }: DayMeetingsProps) {
-  const { token } = theme.useToken()
-  if (lines.length === 0) return null
-  // Titles are cut to one line. A count has no spare room for padding, and wraps if it must.
-  const fit: CSSProperties = isWide
-    ? { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', paddingInline: token.paddingXXS }
-    : { textAlign: 'center' }
+function DayMeetings({ meetings, isWide }: DayMeetingsProps) {
+  const count = meetings.length
+  if (count === 0) return null
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-      {lines.map((line, index) => (
+      {isWide ? (
         // Lines can repeat and never keep state, so their position is a safe key.
-        <li
-          key={index}
-          style={{
-            ...fit,
-            fontSize: token.fontSizeSM,
-            marginBottom: token.marginXXS,
-            borderRadius: token.borderRadiusSM,
-            background: token.colorFillSecondary,
-          }}
-        >
-          {line}
-        </li>
-      ))}
+        getDayLines(meetings).map((line, index) => <DayLine key={index}>{line}</DayLine>)
+      ) : (
+        <DayLine>
+          {count}
+          <span style={VISUALLY_HIDDEN}>{count === 1 ? ' meeting' : ' meetings'}</span>
+        </DayLine>
+      )}
     </ul>
   )
+}
+
+/**
+ * Ant Design makes the grid of days a Tab stop, although no key does anything there.
+ * React only sets the attribute when it creates the element, so this change stays.
+ */
+function removeGridFromTabOrder(region: HTMLElement | null): void {
+  region?.querySelector('[tabindex="0"]')?.setAttribute('tabindex', '-1')
 }
 
 interface MeetingCalendarProps {
@@ -87,15 +107,15 @@ export function MeetingCalendar({ meetings, selectedDay, onSelectDay }: MeetingC
   const { token } = theme.useToken()
 
   return (
-    <Card styles={{ body: { paddingBlock: 0, paddingInline: token.paddingSM } }}>
-      <Calendar
-        value={selectedDay}
-        onChange={onSelectDay}
-        headerRender={({ value, onChange }) => <CalendarHeader day={value} onChange={onChange} />}
-        cellRender={(day) => (
-          <DayMeetings lines={getDayLines(findMeetingsOnDay(meetings, toIsoDate(day)), isWide)} isWide={isWide} />
-        )}
-      />
-    </Card>
+    <section ref={removeGridFromTabOrder} aria-label={`Calendar, ${formatMonth(selectedDay)}`}>
+      <Card styles={{ body: { paddingBlock: 0, paddingInline: token.paddingSM } }}>
+        <Calendar
+          value={selectedDay}
+          onChange={onSelectDay}
+          headerRender={({ value, onChange }) => <CalendarHeader day={value} onChange={onChange} />}
+          cellRender={(day) => <DayMeetings meetings={findMeetingsOnDay(meetings, toIsoDate(day))} isWide={isWide} />}
+        />
+      </Card>
+    </section>
   )
 }

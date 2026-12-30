@@ -95,10 +95,17 @@ describe('the calendar', () => {
   test('shows only a count on a tablet', () => {
     mockDevice({ width: TABLET_WIDTH })
     renderApp('/calendar')
-    expect(within(getDay('2026-03-10')).getByText('2 meetings')).toBeInTheDocument()
-    expect(within(getDay('2026-04-02')).getByText('1 meeting')).toBeInTheDocument()
-    expect(within(getDay('2026-03-10')).queryByText(/Planning/)).not.toBeInTheDocument()
+    expect(within(getDay('2026-03-10')).getByRole('listitem')).toHaveTextContent(/^2 meetings$/)
+    expect(within(getDay('2026-04-02')).getByRole('listitem')).toHaveTextContent(/^1 meeting$/)
   })
+})
+
+test('names the calendar after the month it shows', async () => {
+  const user = userEvent.setup()
+  renderApp('/calendar')
+  expect(within(screen.getByRole('region', { name: 'Calendar, March 2026' })).getByRole('table')).toBeInTheDocument()
+  await clickButton(user, 'Next month')
+  expect(screen.getByRole('region', { name: 'Calendar, April 2026' })).toBeInTheDocument()
 })
 
 describe('the list', () => {
@@ -238,6 +245,13 @@ describe('editing', () => {
 })
 
 describe('deleting', () => {
+  test('starts on Cancel, so pressing Enter twice deletes nothing', async () => {
+    const user = userEvent.setup()
+    renderApp('/calendar')
+    const dialog = await openForm(user, DELETE_REVIEW, 'Delete Price review?')
+    await waitFor(() => expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus())
+  })
+
   test('asks first, and keeps the meeting when cancelled', async () => {
     const user = userEvent.setup()
     renderApp('/calendar')
