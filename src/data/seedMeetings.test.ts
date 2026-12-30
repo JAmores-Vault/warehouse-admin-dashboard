@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { isIsoDate } from './dates'
+import { isMeetingTitle } from './meetingTitle'
 import { createSeedMeetings } from './seedMeetings'
 import { findSupplier } from './suppliers'
 import { isEndAfterStart, isMeetingTime } from './times'
-import { MEETING_TITLE_MAX_LENGTH } from './types'
 
 const TODAY = '2026-03-01'
 
@@ -22,7 +22,7 @@ test('places meetings before, on, and after the given day', () => {
 
 test('only contains meetings a visitor could have scheduled', () => {
   for (const { title, date, startTime, endTime, supplierId } of createSeedMeetings(TODAY)) {
-    expect(title.length).toBeLessThanOrEqual(MEETING_TITLE_MAX_LENGTH)
+    expect(isMeetingTitle(title)).toBe(true)
     expect(isIsoDate(date)).toBe(true)
     expect([startTime, endTime].every(isMeetingTime)).toBe(true)
     expect(isEndAfterStart(startTime, endTime)).toBe(true)

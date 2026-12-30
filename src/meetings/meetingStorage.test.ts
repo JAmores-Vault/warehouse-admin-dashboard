@@ -23,6 +23,12 @@ test('starts with the sample meetings, and all of them can be saved and loaded a
   expect(warn).not.toHaveBeenCalled()
 })
 
+test('keeps a title of 79 letters and an emoji, which the form accepts', () => {
+  const longest = { ...meeting, title: `${'x'.repeat(79)}📦` }
+  savedMeetings.save([longest])
+  expect(savedMeetings.load(TODAY)).toEqual([longest])
+})
+
 test('uses its own storage key', () => {
   savedMeetings.save([meeting, detailed])
   expect(JSON.parse(localStorage.getItem('warehouse-admin.meetings') ?? 'null')).toEqual([meeting, detailed])

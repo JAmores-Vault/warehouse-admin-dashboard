@@ -34,8 +34,6 @@ export interface Shipment extends ShipmentDetails {
   id: string
 }
 
-export const MEETING_TITLE_MAX_LENGTH = 80
-
 /** Everything the visitor fills in. Times are local, with no time zone. */
 export interface MeetingDetails {
   title: string

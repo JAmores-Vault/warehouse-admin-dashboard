@@ -59,9 +59,11 @@ test.each([
   expect(onSubmit).not.toHaveBeenCalled()
 })
 
-test('accepts a title of exactly 80 characters', async () => {
+test.each([
+  ['80 letters', 'x'.repeat(80)],
+  ['79 letters and an emoji', `${'x'.repeat(79)}📦`],
+])('accepts a title of %s', async (_, title) => {
   const { onSubmit, user } = renderForm(meeting)
-  const title = 'x'.repeat(80)
   await retype(user, 'Title', title)
   await save(user)
   await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...meeting, title }))
@@ -102,6 +104,49 @@ test('rejects a typed time that is off the quarter hour', async () => {
   await save(user)
   expect(await screen.findByText('Use a quarter hour, such as 09:15.')).toBeInTheDocument()
   expect(onSubmit).not.toHaveBeenCalled()
+})
+
+test.each([
+  ['End time', '9:15', 'Type the time like 09:15.'],
+  ['Start time', '0930', 'Type the time like 09:15.'],
+  ['End time', 'garbage', 'Type the time like 09:15.'],
+  ['Date', '1/15/2027', 'Type the date like 2027-01-15.'],
+])('does not save the old value when %s cannot be read as typed: %s', async (label, text, message) => {
+  const { onSubmit, user } = renderForm(meeting)
+  const field = await retype(user, label, text)
+  await save(user)
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(field).toHaveValue(text)
+  expect(onSubmit).not.toHaveBeenCalled()
+})
+
+test('asks once, about the format, when a first time cannot be read', async () => {
+  const { user } = renderForm({ date: DAY })
+  await user.type(screen.getByLabelText('Start time'), '9:15')
+  await save(user)
+  expect(await screen.findByText('Type the time like 09:15.')).toBeInTheDocument()
+  expect(screen.queryByText('Choose a start time.')).not.toBeInTheDocument()
+})
+
+test('takes the message away and saves once the time is corrected, even back to what it was', async () => {
+  const { onSubmit, user } = renderForm(meeting)
+  await retype(user, 'End time', 'garbage')
+  await user.tab()
+  expect(await screen.findByText('Type the time like 09:15.')).toBeInTheDocument()
+
+  await retype(user, 'End time', '09:30')
+  await user.tab()
+  await waitFor(() => expect(screen.getByLabelText('End time')).not.toHaveAccessibleDescription(/Type the time/))
+  await save(user)
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith(meeting))
+})
+
+test('accepts a day picked from the list after typing one that cannot be read', async () => {
+  const { onSubmit, user } = renderForm(meeting)
+  await retype(user, 'Date', 'garbage')
+  await user.click(screen.getByTitle('2026-03-12'))
+  await save(user)
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...meeting, date: '2026-03-12' }))
 })
 
 test('can remove the supplier', async () => {

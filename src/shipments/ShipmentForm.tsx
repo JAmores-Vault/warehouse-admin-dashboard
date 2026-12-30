@@ -1,6 +1,6 @@
-import { Button, DatePicker, Flex, Form, InputNumber, Select } from 'antd'
-import dayjs, { type Dayjs } from 'dayjs'
-import { keepEnterInField } from '../components/keepEnterInField'
+import { Button, Flex, Form, InputNumber, Select } from 'antd'
+import dayjs from 'dayjs'
+import { DateField } from '../components/DateField'
 import { PRODUCTS } from '../data/products'
 import { SUPPLIERS } from '../data/suppliers'
 import { SHIPMENT_STATUSES, type ShipmentDetails } from '../data/types'
@@ -13,22 +13,6 @@ const SUPPLIER_OPTIONS = SUPPLIERS.map(({ id, name }) => ({ value: id, label: na
 const PRODUCT_OPTIONS = PRODUCTS.map(({ id, name }) => ({ value: id, label: name }))
 const STATUS_OPTIONS = SHIPMENT_STATUSES.map((status) => ({ value: status, label: status }))
 const NEW_SHIPMENT: Partial<ShipmentFormValues> = { status: 'Ordered' }
-
-interface DateFieldProps {
-  name: 'expectedDate' | 'receivedDate'
-  label: string
-  /** Shown when no date is chosen. */
-  message: string
-  maxDate?: Dayjs
-}
-
-function DateField({ name, label, message, maxDate }: DateFieldProps) {
-  return (
-    <Form.Item name={name} label={label} rules={[{ required: true, message }]}>
-      <DatePicker onKeyDown={keepEnterInField} maxDate={maxDate} style={FULL_WIDTH} />
-    </Form.Item>
-  )
-}
 
 interface ShipmentFormProps {
   /** The shipment being edited. Leave out to log a new one. */

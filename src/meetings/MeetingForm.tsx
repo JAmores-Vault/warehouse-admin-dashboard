@@ -1,19 +1,19 @@
-import { Button, DatePicker, Flex, Form, Input, Select, TimePicker, type FormRule } from 'antd'
+import { Button, Flex, Form, Input, Select, type FormRule } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import { keepEnterInField } from '../components/keepEnterInField'
+import { DateField } from '../components/DateField'
+import { isMeetingTitle, MEETING_TITLE_MAX_LENGTH } from '../data/meetingTitle'
 import { SUPPLIERS } from '../data/suppliers'
-import { isEndAfterStart, isMeetingTime, MINUTE_STEP } from '../data/times'
-import { MEETING_TITLE_MAX_LENGTH, type MeetingDetails } from '../data/types'
+import { isEndAfterStart } from '../data/times'
+import type { MeetingDetails } from '../data/types'
 import {
   NO_SUPPLIER,
-  TIME_FORMAT,
   toFormValues,
   toMeetingDetails,
   toTimeText,
   type MeetingFormValues,
 } from './meetingFormValues'
+import { TimeField } from './TimeField'
 
-const FULL_WIDTH = { width: '100%' }
 const NOTES_ROWS = 3
 
 const SUPPLIER_OPTIONS = [
@@ -21,23 +21,14 @@ const SUPPLIER_OPTIONS = [
   ...SUPPLIERS.map(({ id, name }) => ({ value: id, label: name })),
 ]
 
-const trim = (value?: string) => value?.trim()
-
 const TITLE_RULES: FormRule[] = [
-  { required: true, transform: trim, message: 'Enter a title.' },
+  { required: true, whitespace: true, message: 'Enter a title.' },
   {
-    max: MEETING_TITLE_MAX_LENGTH,
-    transform: trim,
-    message: `Use ${MEETING_TITLE_MAX_LENGTH} characters or fewer.`,
+    validator: async (_, title?: string) => {
+      if (!isMeetingTitle(title)) throw new Error(`Use ${MEETING_TITLE_MAX_LENGTH} characters or fewer.`)
+    },
   },
 ]
-
-/** The time list only offers quarter hours, but any time can be typed. */
-const QUARTER_HOUR_RULE: FormRule = {
-  validator: async (_, time?: Dayjs) => {
-    if (time && !isMeetingTime(toTimeText(time))) throw new Error('Use a quarter hour, such as 09:15.')
-  },
-}
 
 const END_AFTER_START_RULE: FormRule = ({ getFieldValue }) => ({
   validator: async (_, endTime?: Dayjs) => {
@@ -47,32 +38,6 @@ const END_AFTER_START_RULE: FormRule = ({ getFieldValue }) => ({
     }
   },
 })
-
-interface TimeFieldProps {
-  name: 'startTime' | 'endTime'
-  label: string
-  /** Shown when no time is chosen. */
-  message: string
-  extraRule?: FormRule
-  /** Fields that make this one check itself again when they change. */
-  dependencies?: string[]
-}
-
-function TimeField({ name, label, message, extraRule, dependencies }: TimeFieldProps) {
-  const rules = [{ required: true, message }, QUARTER_HOUR_RULE, ...(extraRule ? [extraRule] : [])]
-  return (
-    <Form.Item name={name} label={label} rules={rules} dependencies={dependencies} style={{ flex: 1 }}>
-      <TimePicker
-        format={TIME_FORMAT}
-        minuteStep={MINUTE_STEP}
-        needConfirm={false}
-        showNow={false}
-        onKeyDown={keepEnterInField}
-        style={FULL_WIDTH}
-      />
-    </Form.Item>
-  )
-}
 
 interface MeetingFormProps {
   /** The meeting being edited, or only a date for a new one. */
@@ -95,19 +60,17 @@ export function MeetingForm({ initialDetails, submitLabel, onSubmit, onCancel }:
       onFinish={(values) => onSubmit(toMeetingDetails(values))}
       scrollToFirstError={{ focus: true }}
     >
-      <Form.Item name="title" label="Title" rules={TITLE_RULES}>
+      <Form.Item name="title" label="Title" rules={TITLE_RULES} validateFirst>
         <Input autoComplete="off" />
       </Form.Item>
-      <Form.Item name="date" label="Date" rules={[{ required: true, message: 'Choose a date.' }]}>
-        <DatePicker onKeyDown={keepEnterInField} style={FULL_WIDTH} />
-      </Form.Item>
+      <DateField name="date" label="Date" message="Choose a date." />
       <Flex gap="middle">
         <TimeField name="startTime" label="Start time" message="Choose a start time." />
         <TimeField
           name="endTime"
           label="End time"
           message="Choose an end time."
-          extraRule={END_AFTER_START_RULE}
+          extraRules={[END_AFTER_START_RULE]}
           dependencies={['startTime']}
         />
       </Flex>

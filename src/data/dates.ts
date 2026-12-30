@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from 'dayjs'
 
-const ISO_FORMAT = 'YYYY-MM-DD'
+export const ISO_FORMAT = 'YYYY-MM-DD'
 const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const DISPLAY_FORMAT = 'MMM D, YYYY'
 const MONTH_FORMAT = 'MMMM YYYY'
