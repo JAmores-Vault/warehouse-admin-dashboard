@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons'
 import type { ComponentType, ReactNode } from 'react'
 import { InventoryPage } from '../inventory/InventoryPage'
+import { CalendarPage } from '../meetings/CalendarPage'
 import { LogShipmentPage } from '../shipments/LogShipmentPage'
 import { ShipmentsPage } from '../shipments/ShipmentsPage'
 import { SuppliersPage } from '../suppliers/SuppliersPage'
@@ -32,6 +33,6 @@ export const PAGES: readonly AppPage[] = [
   { path: '/shipments/new', title: 'Log Shipment', Icon: FormOutlined, element: <LogShipmentPage /> },
   { path: '/inventory', title: 'Inventory', Icon: InboxOutlined, element: <InventoryPage /> },
   { path: '/suppliers', title: 'Suppliers', Icon: ShopOutlined, element: <SuppliersPage /> },
-  placeholder('/calendar', 'Calendar', CalendarOutlined, 'Meetings will appear here.'),
+  { path: '/calendar', title: 'Calendar', Icon: CalendarOutlined, element: <CalendarPage /> },
   placeholder('/faq', 'FAQ', QuestionCircleOutlined, 'Answers to common questions will appear here.'),
 ]
